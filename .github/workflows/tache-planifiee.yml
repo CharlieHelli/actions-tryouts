@@ -1,4 +1,4 @@
-# À placer dans : .github/workflows/chaque-23-du-mois.yml
+# À placer dans : .github/workflows/
 name: Date et heure le 23 du mois
 
 on:
