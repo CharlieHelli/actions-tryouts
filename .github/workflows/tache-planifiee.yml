@@ -1,0 +1,26 @@
+# À placer dans : .github/workflows/chaque-23-du-mois.yml
+name: Date et heure le 23 du mois
+
+on:
+  schedule:
+    - cron: "41 7 23 * *"         # le 23 de chaque mois à 7 h 41
+      timezone: "Europe/Paris"    # heure de Paris, été comme hiver
+  workflow_dispatch:              # lancement manuel, pour tester
+
+permissions:
+  contents: read
+
+jobs:
+  afficher-date:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Installer Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Afficher la date et l'heure
+        run: python afficher_date.py
