@@ -1,0 +1,72 @@
+# À placer dans : .github/workflows/
+name: Contrôles à l'intégration et au déploiement (CI/CD)
+
+on:
+  pull_request:          # PR ouverte, mise à jour ou rouverte
+  push:
+    branches: [main]     # code arrivé dans main (après la fusion d'une PR)
+  workflow_dispatch:     # lancement manuel depuis l'onglet Actions
+
+permissions:
+  contents: read         # le workflow peut lire le code, pas le modifier
+
+jobs:
+  # ----- Job 1 : vérifier le code (sur les PR et sur main) -----
+  check-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Installer Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Installer les outils d'analyse
+        run: pip install ruff pytest
+
+      - name: Installer les dépendances du projet
+        if: hashFiles('requirements.txt') != ''
+        run: pip install -r requirements.txt
+
+      - name: Chercher les bugs
+        run: python detecter_bugs.py
+
+  # ----- Job 2 : mettre le site en ligne (sur main uniquement) -----
+  check-deploiement:
+    needs: check-integration                 # attend la réussite du job 1
+    if: github.ref == 'refs/heads/main'  # ignoré sur les pull requests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read         # lire le code
+      pages: write           # publier sur GitHub Pages
+      id-token: write        # prouver à Pages l'identité du workflow
+    concurrency:
+      group: deploiement     # un seul déploiement à la fois
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Installer Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Créer le site
+        run: python generer_site.py
+
+      - name: Préparer les fichiers à publier
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - name: Mettre en ligne
+        id: publication
+        uses: actions/deploy-pages@v5
